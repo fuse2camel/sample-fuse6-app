@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Database Integration Routes
+    SQL polling, JDBC operations, JMS-DB bridges
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+    <routeContext id="databaseRouteContext" xmlns="http://camel.apache.org/schema/spring">
+
+        <!-- Initialize Database Schema -->
+        <route id="initDatabaseRoute" autoStartup="true">
+            <from uri="timer://initDb?repeatCount=1"/>
+            <log message="Initializing database schema"/>
+
+            <setBody>
+                <constant>
+                    CREATE TABLE IF NOT EXISTS orders (
+                        id INT PRIMARY KEY AUTO_INCREMENT,
+                        order_id VARCHAR(50),
+                        customer_id VARCHAR(50),
+                        status VARCHAR(20),
+                        order_data VARCHAR(500),
+                        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    )
+                </constant>
+            </setBody>
+
+            <to uri="jdbc:dataSource"/>
+
+            <setBody>
+                <constant>
+                    INSERT INTO orders (order_id, customer_id, status, order_data)
+                    VALUES ('ORD001', 'CUST001', 'PENDING', '{"item":"Product A","quantity":10}')
+                </constant>
+            </setBody>
+
+            <to uri="jdbc:dataSource"/>
+            <log message="Database initialized"/>
+        </route>
+
+        <!-- Poll Database for Pending Orders -->
+        <route id="pollPendingOrdersRoute">
+            <from uri="sql:SELECT * FROM orders WHERE status = 'PENDING'?dataSource=dataSource&amp;delay=10000&amp;useIterator=false"/>
+            <log message="Found pending order: ${body}"/>
+
+            <split>
+                <simple>${body}</simple>
+                <log message="Processing order ID: ${body[ID]}"/>
+
+                <setHeader headerName="orderId">
+                    <simple>${body[ORDER_ID]}</simple>
+                </setHeader>
+                <setHeader headerName="customerId">
+                    <simple>${body[CUSTOMER_ID]}</simple>
+                </setHeader>
+
+                <setBody>
+                    <simple>${body[ORDER_DATA]}</simple>
+                </setBody>
+
+                <bean ref="orderService" method="processOrder"/>
+
+                <to uri="sql:UPDATE orders SET status = 'PROCESSED' WHERE order_id = :#${header.orderId}?dataSource=dataSource"/>
+                <log message="Order ${header.orderId} marked as PROCESSED"/>
+            </split>
+        </route>
+
+        <!-- JMS to Database Bridge -->
+        <route id="jmsToDbRoute">
+            <from uri="activemq:queue:orders.todb"/>
+            <log message="Inserting order to database: ${body}"/>
+
+            <unmarshal ref="jackson"/>
+
+            <setHeader headerName="orderId">
+                <simple>${body[orderId]}</simple>
+            </setHeader>
+            <setHeader headerName="customerId">
+                <simple>${body[customerId]}</simple>
+            </setHeader>
+
+            <setBody>
+                <simple>
+                    INSERT INTO orders (order_id, customer_id, status, order_data)
+                    VALUES ('${header.orderId}', '${header.customerId}', 'NEW', '${body}')
+                </simple>
+            </setBody>
+
+            <to uri="jdbc:dataSource"/>
+            <log message="Order inserted to database"/>
+        </route>
+
+        <!-- Database to JMS Bridge -->
+        <route id="dbToJmsRoute">
+            <from uri="timer://dbPoll?period=30000"/>
+            <log message="Querying database for all orders"/>
+
+            <to uri="sql:SELECT * FROM orders?dataSource=dataSource"/>
+            <marshal ref="jackson"/>
+
+            <to uri="activemq:queue:db.results"/>
+            <log message="Database results sent to JMS"/>
+        </route>
+
+    </routeContext>
+
+</beans>

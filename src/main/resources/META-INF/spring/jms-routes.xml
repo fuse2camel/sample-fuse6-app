@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    JMS/ActiveMQ Routes
+    Content-based routing, messaging patterns
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+    <routeContext id="jmsRouteContext" xmlns="http://camel.apache.org/schema/spring">
+
+        <!-- Currency Content-Based Router -->
+        <route id="currencyRoute">
+            <from uri="activemq:queue:currency.input"/>
+            <log message="Currency message received: ${body}"/>
+
+            <bean ref="currencyParser"/>
+            <log message="Currency parsed: ${body}"/>
+
+            <choice>
+                <when>
+                    <simple>${body[nombreDivisa]} == 'USD'</simple>
+                    <marshal ref="jackson"/>
+                    <log message="USD currency: ${body}"/>
+                    <to uri="activemq:topic:currency.usd"/>
+                </when>
+                <when>
+                    <simple>${body[nombreDivisa]} == 'EUR'</simple>
+                    <marshal ref="jackson"/>
+                    <log message="EUR currency: ${body}"/>
+                    <to uri="activemq:topic:currency.eur"/>
+                </when>
+                <otherwise>
+                    <marshal ref="jackson"/>
+                    <log message="Other currency: ${body}"/>
+                    <to uri="activemq:topic:currency.others"/>
+                </otherwise>
+            </choice>
+        </route>
+
+        <!-- JMS Order Processing with Validation and Enrichment -->
+        <route id="jmsOrderProcessingRoute">
+            <from uri="activemq:queue:orders.input"/>
+            <log message="Received order from JMS: ${body}"/>
+
+            <unmarshal ref="jackson"/>
+
+            <setHeader headerName="orderId">
+                <simple>${body[orderId]}</simple>
+            </setHeader>
+            <setHeader headerName="customerId">
+                <simple>${body[customerId]}</simple>
+            </setHeader>
+
+            <process ref="orderValidator"/>
+            <process ref="dataEnricher"/>
+
+            <bean ref="orderService" method="enrichOrder"/>
+
+            <marshal ref="jackson"/>
+            <to uri="activemq:queue:orders.processed"/>
+            <log message="Order processed and sent to output queue"/>
+        </route>
+
+        <!-- Error Handling Route -->
+        <route id="errorHandlingRoute">
+            <from uri="activemq:queue:error.input"/>
+            <onException>
+                <exception>java.lang.Exception</exception>
+                <handled>
+                    <constant>true</constant>
+                </handled>
+                <process ref="errorHandler"/>
+                <to uri="activemq:queue:error.handled"/>
+            </onException>
+
+            <log message="Processing potentially error-prone message"/>
+            <throwException exceptionType="java.lang.RuntimeException" message="Simulated error"/>
+        </route>
+
+    </routeContext>
+
+</beans>

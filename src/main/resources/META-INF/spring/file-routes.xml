@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    File Processing Routes
+    CSV, JSON, FTP integration
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+    <routeContext id="fileRouteContext" xmlns="http://camel.apache.org/schema/spring">
+
+        <!-- CSV File Processing with Splitting -->
+        <route id="csvFileRoute">
+            <from uri="file:data/input/csv?noop=true&amp;delay=5000"/>
+            <log message="Processing CSV file: ${header.CamelFileName}"/>
+
+            <unmarshal ref="csv"/>
+
+            <split>
+                <simple>${body}</simple>
+                <log message="CSV record: ${body}"/>
+                <process ref="messageTransformer"/>
+                <to uri="activemq:queue:file.processed"/>
+            </split>
+
+            <log message="CSV file processing completed"/>
+        </route>
+
+        <!-- JSON File Validation -->
+        <route id="jsonFileRoute">
+            <from uri="file:data/input/json?noop=true&amp;delay=5000"/>
+            <log message="Processing JSON file: ${header.CamelFileName}"/>
+
+            <unmarshal ref="jackson"/>
+
+            <setHeader headerName="orderId">
+                <simple>${body[orderId]}</simple>
+            </setHeader>
+            <setHeader headerName="customerId">
+                <simple>${body[customerId]}</simple>
+            </setHeader>
+
+            <process ref="orderValidator"/>
+
+            <marshal ref="jackson"/>
+            <to uri="file:data/output/json?fileName=validated-${date:now:yyyyMMdd-HHmmss}.json"/>
+
+            <log message="JSON file processing completed"/>
+        </route>
+
+        <!-- File to JMS Bridge -->
+        <route id="fileToJmsRoute">
+            <from uri="file:data/input/orders?delete=true&amp;delay=3000"/>
+            <log message="Sending file to JMS: ${header.CamelFileName}"/>
+
+            <setHeader headerName="fileName">
+                <simple>${header.CamelFileName}</simple>
+            </setHeader>
+
+            <to uri="activemq:queue:file.input"/>
+            <log message="File sent to JMS queue"/>
+        </route>
+
+        <!-- FTP Download Integration -->
+        <route id="ftpDownloadRoute">
+            <from uri="ftp://ftp.example.com/orders?username=user&amp;password=RAW(pass)&amp;delay=30000&amp;delete=false"/>
+            <log message="Downloaded file from FTP: ${header.CamelFileName}"/>
+
+            <to uri="file:data/ftp/downloaded"/>
+            <log message="File saved locally from FTP"/>
+        </route>
+
+    </routeContext>
+
+</beans>

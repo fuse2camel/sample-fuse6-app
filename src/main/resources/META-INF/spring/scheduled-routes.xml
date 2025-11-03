@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Scheduled Task Routes
+    Quartz2 cron jobs, Timer-based tasks
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+    <routeContext id="scheduledRouteContext" xmlns="http://camel.apache.org/schema/spring">
+
+        <!-- Quartz2 Scheduled Report Generation - Every 5 minutes -->
+        <route id="scheduledReportRoute">
+            <from uri="quartz2://reportGenerator?cron=0+0/5+*+*+*+?"/>
+            <log message="Generating scheduled report at ${date:now:yyyy-MM-dd HH:mm:ss}"/>
+
+            <setBody>
+                <simple>{"reportType":"SCHEDULED","timestamp":"${date:now:yyyy-MM-dd'T'HH:mm:ss}","status":"GENERATED"}</simple>
+            </setBody>
+
+            <to uri="file:data/reports?fileName=report-${date:now:yyyyMMdd-HHmmss}.json"/>
+            <log message="Report saved to file system"/>
+        </route>
+
+        <!-- Quartz2 Scheduled Cleanup - Daily at 2 AM -->
+        <route id="scheduledCleanupRoute">
+            <from uri="quartz2://cleanupJob?cron=0+0+2+*+*+?"/>
+            <log message="Running daily cleanup at ${date:now:yyyy-MM-dd HH:mm:ss}"/>
+
+            <setBody>
+                <constant>Cleanup job executed</constant>
+            </setBody>
+
+            <to uri="log:cleanup?level=INFO"/>
+        </route>
+
+        <!-- Timer-based Health Check - Every 60 seconds -->
+        <route id="healthCheckRoute">
+            <from uri="timer://healthCheck?period=60000"/>
+            <log message="Health check at ${date:now:HH:mm:ss}"/>
+
+            <setBody>
+                <simple>{"status":"UP","timestamp":"${date:now:yyyy-MM-dd'T'HH:mm:ss}","service":"EnterpriseIntegration"}</simple>
+            </setBody>
+
+            <marshal ref="jackson"/>
+            <to uri="activemq:queue:health.status"/>
+        </route>
+
+        <!-- Timer-based Metrics Collection - Every 30 seconds -->
+        <route id="metricsCollectionRoute">
+            <from uri="timer://metricsCollector?period=30000"/>
+            <log message="Collecting metrics"/>
+
+            <setBody>
+                <simple>{"metrics":{"timestamp":"${date:now:yyyy-MM-dd'T'HH:mm:ss}","activeRoutes":18,"messagesProcessed":${random(100,1000)}}}</simple>
+            </setBody>
+
+            <to uri="metrics:counter:messages.processed"/>
+            <log message="Metrics collected: ${body}"/>
+        </route>
+
+    </routeContext>
+
+</beans>

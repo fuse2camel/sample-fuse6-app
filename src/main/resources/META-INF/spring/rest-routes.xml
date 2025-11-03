@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    REST API Routes
+    Jetty HTTP server, HTTP4 client
+-->
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="
+        http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd
+        http://camel.apache.org/schema/spring http://camel.apache.org/schema/spring/camel-spring.xsd">
+
+    <routeContext id="restRouteContext" xmlns="http://camel.apache.org/schema/spring">
+
+        <!-- REST Order API using Jetty9 -->
+        <route id="restOrderApiRoute">
+            <from uri="jetty9:http://0.0.0.0:8282/api/orders?matchOnUriPrefix=true"/>
+            <log message="REST API Request: ${header.CamelHttpMethod} ${header.CamelHttpPath}"/>
+
+            <setHeader headerName="Content-Type">
+                <constant>application/json</constant>
+            </setHeader>
+
+            <choice>
+                <!-- POST /api/orders - Create Order -->
+                <when>
+                    <simple>${header.CamelHttpMethod} == 'POST'</simple>
+                    <log message="Creating new order"/>
+
+                    <unmarshal ref="jackson"/>
+                    <bean ref="orderService" method="processOrder"/>
+                    <marshal ref="jackson"/>
+
+                    <setHeader headerName="CamelHttpResponseCode">
+                        <constant>201</constant>
+                    </setHeader>
+                </when>
+
+                <!-- GET /api/orders - List Orders -->
+                <when>
+                    <simple>${header.CamelHttpMethod} == 'GET'</simple>
+                    <log message="Retrieving orders"/>
+
+                    <setBody>
+                        <constant>[{"orderId":"001","status":"PROCESSED"},{"orderId":"002","status":"PENDING"}]</constant>
+                    </setBody>
+
+                    <setHeader headerName="CamelHttpResponseCode">
+                        <constant>200</constant>
+                    </setHeader>
+                </when>
+
+                <!-- PUT /api/orders - Update Order -->
+                <when>
+                    <simple>${header.CamelHttpMethod} == 'PUT'</simple>
+                    <log message="Updating order"/>
+
+                    <unmarshal ref="jackson"/>
+                    <bean ref="orderService" method="enrichOrder"/>
+                    <marshal ref="jackson"/>
+
+                    <setHeader headerName="CamelHttpResponseCode">
+                        <constant>200</constant>
+                    </setHeader>
+                </when>
+
+                <!-- Method Not Allowed -->
+                <otherwise>
+                    <setHeader headerName="CamelHttpResponseCode">
+                        <constant>405</constant>
+                    </setHeader>
+                    <setBody>
+                        <constant>{"error":"Method Not Allowed"}</constant>
+                    </setBody>
+                </otherwise>
+            </choice>
+        </route>
+
+        <!-- Customer API with Path Parameters -->
+        <route id="customerApiRoute">
+            <from uri="jetty9:http://0.0.0.0:8282/api/customers/{customerId}"/>
+            <log message="Customer API Request for customerId: ${header.customerId}"/>
+
+            <setHeader headerName="Content-Type">
+                <constant>application/json</constant>
+            </setHeader>
+
+            <bean ref="customerService" method="getCustomerById(${header.customerId})"/>
+            <marshal ref="jackson"/>
+
+            <setHeader headerName="CamelHttpResponseCode">
+                <constant>200</constant>
+            </setHeader>
+        </route>
+
+        <!-- External API Call using HTTP4 -->
+        <route id="externalApiRoute">
+            <from uri="direct:callExternalApi"/>
+            <log message="Calling external API"/>
+
+            <setHeader headerName="Content-Type">
+                <constant>application/json</constant>
+            </setHeader>
+
+            <to uri="http4://api.example.com/data?bridgeEndpoint=true"/>
+            <log message="External API response: ${body}"/>
+
+            <unmarshal ref="jackson"/>
+        </route>
+
+    </routeContext>
+
+</beans>

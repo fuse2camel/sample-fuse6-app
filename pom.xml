@@ -1,15 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd" xmlns="http://maven.apache.org/POM/4.0.0"
-    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+<project xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd"
+         xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
   <modelVersion>4.0.0</modelVersion>
 
   <groupId>mx.redhat.fuse.demo</groupId>
-  <artifactId>router-demo</artifactId>
+  <artifactId>enterprise-integration-demo</artifactId>
   <packaging>bundle</packaging>
-  <version>1.0.0</version>
+  <version>1.0.0-SNAPSHOT</version>
 
-  <name>Content Based Router</name>
-  <description>Route content-based for currency</description>
+  <name>Fuse 6 Enterprise Integration Demo</name>
+  <description>Comprehensive Fuse 6.2.1 application demonstrating multiple Camel 2 integration patterns</description>
 
   <licenses>
     <license>
@@ -22,19 +23,24 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    
-    <!-- the version of the JBoss Fuse BOM, defining all the dependency versions -->
+
+    <!-- JBoss Fuse 6.2.1 BOM -->
     <jboss.fuse.bom.version>6.2.1.redhat-084</jboss.fuse.bom.version>
-
     <camel.version>2.15.1.redhat-621084</camel.version>
-    <version.maven-bundle-plugin>2.3.7</version.maven-bundle-plugin>
+    <activemq.version>5.11.0.redhat-621084</activemq.version>
+    <cxf.version>3.0.4.redhat-621084</cxf.version>
 
-    <!-- Fabric8 configuration -->
-    <fabric8.profile>fuse-router</fabric8.profile>
-    <fabric8.features>camel-spring camel-jackson camel-amq</fabric8.features>
+    <!-- Plugin versions -->
+    <version.maven-bundle-plugin>2.3.7</version.maven-bundle-plugin>
+    <version.maven-compiler-plugin>2.5.1</version.maven-compiler-plugin>
+
+    <!-- Java version -->
+    <maven.compiler.source>1.7</maven.compiler.source>
+    <maven.compiler.target>1.7</maven.compiler.target>
+
+    <!-- Fabric8 OSGi configuration -->
+    <fabric8.profile>fuse-enterprise-integration</fabric8.profile>
     <fabric8.parentProfiles>feature-camel</fabric8.parentProfiles>
-    <fabric8.jolokiaUrl>http://vsclintegr01.actinver.com.mx:8181/jolokia</fabric8.jolokiaUrl>
-    <fabric8.upload>true</fabric8.upload>
   </properties>
 
   <dependencyManagement>
@@ -48,8 +54,9 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
-  
+
   <dependencies>
+    <!-- Camel Core -->
     <dependency>
       <groupId>org.apache.camel</groupId>
       <artifactId>camel-core</artifactId>
@@ -58,14 +65,126 @@
       <groupId>org.apache.camel</groupId>
       <artifactId>camel-spring</artifactId>
     </dependency>
+
+    <!-- Data Formats -->
     <dependency>
       <groupId>org.apache.camel</groupId>
       <artifactId>camel-jackson</artifactId>
     </dependency>
     <dependency>
-    	<groupId>org.apache.activemq</groupId>
-    	<artifactId>activemq-camel</artifactId>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-jaxb</artifactId>
     </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-csv</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-xmljson</artifactId>
+    </dependency>
+
+    <!-- HTTP Components -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-http4</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-jetty9</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-servlet</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-restlet</artifactId>
+    </dependency>
+
+    <!-- JMS / ActiveMQ -->
+    <dependency>
+      <groupId>org.apache.activemq</groupId>
+      <artifactId>activemq-camel</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.activemq</groupId>
+      <artifactId>activemq-pool</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-jms</artifactId>
+    </dependency>
+
+    <!-- File & FTP -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-ftp</artifactId>
+    </dependency>
+
+    <!-- Database -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-sql</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>commons-dbcp</groupId>
+      <artifactId>commons-dbcp</artifactId>
+      <version>1.4</version>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <version>1.4.187</version>
+    </dependency>
+
+    <!-- Templating -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-velocity</artifactId>
+    </dependency>
+
+    <!-- Validation -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-bean-validator</artifactId>
+    </dependency>
+
+    <!-- Scheduling -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-quartz2</artifactId>
+    </dependency>
+
+    <!-- Web Services -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-cxf</artifactId>
+    </dependency>
+
+    <!-- Swagger / API Documentation -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-swagger-java</artifactId>
+    </dependency>
+
+    <!-- Metrics -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-metrics</artifactId>
+    </dependency>
+
+    <!-- Cache -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-cache</artifactId>
+    </dependency>
+
+    <!-- Logging -->
     <dependency>
       <groupId>org.slf4j</groupId>
       <artifactId>slf4j-api</artifactId>
@@ -78,13 +197,21 @@
       <groupId>log4j</groupId>
       <artifactId>log4j</artifactId>
     </dependency>
+
+    <!-- Testing -->
     <dependency>
       <groupId>org.apache.camel</groupId>
       <artifactId>camel-test-spring</artifactId>
       <scope>test</scope>
     </dependency>
+    <dependency>
+      <groupId>junit</groupId>
+      <artifactId>junit</artifactId>
+      <version>4.11</version>
+      <scope>test</scope>
+    </dependency>
   </dependencies>
-  
+
   <repositories>
     <repository>
       <releases>
@@ -111,7 +238,7 @@
       <url>https://maven.repository.redhat.com/ga</url>
     </repository>
   </repositories>
-  
+
   <pluginRepositories>
     <pluginRepository>
       <releases>
@@ -138,10 +265,11 @@
       <url>https://maven.repository.redhat.com/ga</url>
     </pluginRepository>
   </pluginRepositories>
-  
+
   <build>
     <defaultGoal>install</defaultGoal>
     <plugins>
+      <!-- OSGi Bundle Plugin -->
       <plugin>
         <groupId>org.apache.felix</groupId>
         <artifactId>maven-bundle-plugin</artifactId>
@@ -158,20 +286,24 @@
         </executions>
         <configuration>
           <instructions>
-            <Bundle-SymbolicName>divisas-demo</Bundle-SymbolicName>
-            <Private-Package>mx.redhat.demo.fuse.*</Private-Package>
+            <Bundle-SymbolicName>enterprise-integration-demo</Bundle-SymbolicName>
+            <Private-Package>mx.redhat.fuse.demo.*</Private-Package>
             <Import-Package>*</Import-Package>
           </instructions>
         </configuration>
       </plugin>
+
+      <!-- Compiler Plugin -->
       <plugin>
         <artifactId>maven-compiler-plugin</artifactId>
-        <version>2.5.1</version>
+        <version>${version.maven-compiler-plugin}</version>
         <configuration>
-          <source>1.7</source>
-          <target>1.7</target>
+          <source>${maven.compiler.source}</source>
+          <target>${maven.compiler.target}</target>
         </configuration>
       </plugin>
+
+      <!-- Resources Plugin -->
       <plugin>
         <artifactId>maven-resources-plugin</artifactId>
         <version>2.6</version>
@@ -179,15 +311,18 @@
           <encoding>UTF-8</encoding>
         </configuration>
       </plugin>
+
+      <!-- Camel Maven Plugin -->
       <plugin>
         <groupId>org.apache.camel</groupId>
         <artifactId>camel-maven-plugin</artifactId>
-        <version>2.15.1.redhat-621084</version>
+        <version>${camel.version}</version>
         <configuration>
           <fileApplicationContextUri>src/main/resources/META-INF/spring/camel-context.xml</fileApplicationContextUri>
         </configuration>
       </plugin>
-      <!-- Fabric8 plugin -->
+
+      <!-- Fabric8 Plugin -->
       <plugin>
         <groupId>io.fabric8</groupId>
         <artifactId>fabric8-maven-plugin</artifactId>
