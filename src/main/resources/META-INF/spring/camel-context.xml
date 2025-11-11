@@ -80,5 +80,34 @@
             <from id="_from4" uri="direct:others"/>
             <to id="_to6" uri="amqtopics:topic:others"/>
         </route>
+        <!-- Camel 2 HTTP4 component route (will migrate to http: in Camel 4) -->
+        <route id="http-currency-fetch">
+            <from id="_from5" uri="timer:fetchRates?period=60000"/>
+            <setHeader headerName="CamelHttpMethod" id="_setHeader1">
+                <constant>GET</constant>
+            </setHeader>
+            <to id="_to7" uri="http4://api.exchangerate-api.com/v4/latest/USD"/>
+            <log id="_log4" message="Fetched exchange rates: ${body}"/>
+            <to id="_to8" uri="direct:process-rates"/>
+        </route>
+        <!-- Camel 2 Jetty9 component route (will migrate to jetty: in Camel 4) -->
+        <route id="jetty-rest-endpoint">
+            <from id="_from6" uri="jetty9:http://0.0.0.0:8888/currency/convert?httpMethodRestrict=GET"/>
+            <log id="_log5" message="REST request received: ${headers}"/>
+            <setBody id="_setBody1">
+                <simple>{"status":"ok","message":"Currency conversion endpoint"}</simple>
+            </setBody>
+            <setHeader headerName="Content-Type" id="_setHeader2">
+                <constant>application/json</constant>
+            </setHeader>
+        </route>
+        <!-- Direct route for processing rates -->
+        <route id="process-rates">
+            <from id="_from7" uri="direct:process-rates"/>
+            <unmarshal id="_unmarshal1">
+                <json library="Jackson"/>
+            </unmarshal>
+            <log id="_log6" message="Processed rates: ${body}"/>
+        </route>
     </camelContext>
 </beans>

@@ -22,12 +22,15 @@
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-    
+
     <!-- the version of the JBoss Fuse BOM, defining all the dependency versions -->
     <jboss.fuse.bom.version>6.2.1.redhat-084</jboss.fuse.bom.version>
 
     <camel.version>2.15.1.redhat-621084</camel.version>
     <version.maven-bundle-plugin>2.3.7</version.maven-bundle-plugin>
+
+    <!-- Spring Boot 2.7 (will migrate to 3.2) -->
+    <spring-boot.version>2.7.18</spring-boot.version>
 
     <!-- Fabric8 configuration -->
     <fabric8.profile>fuse-router</fabric8.profile>
@@ -62,9 +65,30 @@
       <groupId>org.apache.camel</groupId>
       <artifactId>camel-jackson</artifactId>
     </dependency>
+    <!-- Camel 2 HTTP component (will migrate to camel-http in Camel 4) -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-http4</artifactId>
+    </dependency>
+    <!-- Camel 2 Jetty component (will migrate to camel-jetty in Camel 4) -->
+    <dependency>
+      <groupId>org.apache.camel</groupId>
+      <artifactId>camel-jetty9</artifactId>
+    </dependency>
     <dependency>
     	<groupId>org.apache.activemq</groupId>
     	<artifactId>activemq-camel</artifactId>
+    </dependency>
+    <!-- Spring Boot 2.7 dependencies (will migrate to 3.2) -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+      <version>${spring-boot.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+      <version>${spring-boot.version}</version>
     </dependency>
     <dependency>
       <groupId>org.slf4j</groupId>
