@@ -1,11 +1,20 @@
 package mx.redhat.fuse.demo.processor;
 
 import java.util.Map;
+import java.util.Set;
 
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+// Java EE Bean Validation (javax.* -> will migrate to jakarta.validation.*)
+import javax.validation.ConstraintViolation;
+import javax.validation.Validation;
+import javax.validation.Validator;
+import javax.validation.ValidatorFactory;
+import javax.validation.constraints.NotNull;
+import javax.validation.constraints.Size;
 
 /**
  * Validates order messages using Camel 2 Exchange API

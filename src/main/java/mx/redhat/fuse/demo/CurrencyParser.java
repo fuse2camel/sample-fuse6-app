@@ -6,6 +6,9 @@ import java.util.StringTokenizer;
 
 import org.apache.camel.Exchange;
 import org.apache.camel.Processor;
+// Camel 2 imports that moved in Camel 4 (org.apache.camel.impl -> org.apache.camel.support)
+import org.apache.camel.impl.DefaultExchange;
+import org.apache.camel.impl.DefaultMessage;
 
 public class CurrencyParser implements Processor{
 

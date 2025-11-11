@@ -8,6 +8,12 @@ import org.apache.camel.Processor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+// Java EE CDI annotations (javax.* -> will migrate to jakarta.inject.* and jakarta.annotation.*)
+import javax.inject.Inject;
+import javax.inject.Named;
+import javax.annotation.PostConstruct;
+import javax.annotation.PreDestroy;
+
 /**
  * Enriches message data with additional information
  * Demonstrates Camel 2 pattern for data enrichment
